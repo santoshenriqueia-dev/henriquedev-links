@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HenriqueDev Links</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#150826;color:#f3eaff;
+display:flex;justify-content:center;padding:20px 14px}.box{width:100%;max-width:460px}
+h1{font-size:26px;margin:8px 0 2px}h1 span{color:#b388ff}.sub{color:#c9b8f5;margin:0 0 18px;font-size:14px}
+.card{background:#221040;border:1px solid #3d2470;border-radius:16px;padding:16px;margin-bottom:12px}
+.btn{display:block;width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;background:#7c3aed;
+color:#fff;font-size:16px;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
+.anuncio{min-height:90px;border:1px dashed #4a2d85;border-radius:12px;display:flex;align-items:center;
+justify-content:center;color:#9d8bc9;font-size:13px;margin:14px 0;padding:10px;text-align:center}
+.conta{font-size:44px;font-weight:800;text-align:center;color:#b388ff;margin:6px 0}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>Henrique<span>Dev</span> Links</h1>
+  <p class="sub" id="sub">Seu link está quase pronto…</p>
+  <div class="card" id="card">
+    <div class="conta" id="conta">5</div>
+    <!-- Espaço do anúncio: colar aqui o script da rede aprovada (Adsterra/Monetag) -->
+    <div class="anuncio">Espaço do anúncio</div>
+    <a class="btn" id="continuar" href="#" rel="noopener"
+       style="pointer-events:none;opacity:.45">Aguarde…</a>
+  </div>
+  <p style="text-align:center;font-size:12px"><a href="/henriquedev-links/privacidade.html" style="color:#9d8bc9">Privacidade</a></p>
+</div>
+<script>
+  // Endereço alternativo do HenriqueDev Links (GitHub Pages).
+  // A rede do Duk bloqueia workers.dev no navegador, então esta página
+  // roda aqui e só chama o servidor pra contar a visita/pegar o destino.
+  // Se o servidor não responder (bloqueio), usa os destinos embutidos
+  // abaixo / links.json — a visita só não entra na contagem.
+  const SERVIDOR = 'https://henriquedev-ai.santoshenriqueia.workers.dev';
+  const EMBUTIDOS = {
+    strike: 'https://www.mediafire.com/file/i52uwy77lz0ojuq/StrikeArenaX-v1.52.apk/file',
+    discord: 'https://discord.gg/qV4zsw274'
+  };
+  const ESPERA = 5;
+
+  const partes = location.pathname.split('/').filter(Boolean);
+  const i = partes.lastIndexOf('l');
+  const alias = (i >= 0 && partes[i + 1])
+    ? decodeURIComponent(partes[i + 1]).toLowerCase()
+    : new URLSearchParams(location.search).get('l');
+  const base = location.pathname.includes('/henriquedev-links/')
+    ? '/henriquedev-links/' : '/';
+
+  const conta = document.getElementById('conta');
+  const btn = document.getElementById('continuar');
+  const sub = document.getElementById('sub');
+  let destino = null;
+  let segundos = ESPERA;
+
+  function liberarSePronto() {
+    if (segundos <= 0 && destino) {
+      conta.textContent = '✓';
+      btn.textContent = 'Continuar';
+      btn.href = destino;
+      btn.style.pointerEvents = 'auto';
+      btn.style.opacity = '1';
+    }
+  }
+
+  if (!alias) {
+    sub.textContent = 'Links do HenriqueDev:';
+    conta.textContent = '🔗';
+    btn.textContent = 'Baixar Strike Arena X';
+    destino = base + 'l/strike';
+    segundos = 0;
+    liberarSePronto();
+    const extra = document.createElement('a');
+    extra.className = 'btn';
+    extra.textContent = 'Entrar no Discord';
+    extra.href = base + 'l/discord';
+    document.getElementById('card').appendChild(extra);
+  } else {
+    const t = setInterval(() => {
+      segundos--;
+      conta.textContent = Math.max(segundos, 0);
+      if (segundos <= 0) { clearInterval(t); liberarSePronto(); }
+    }, 1000);
+
+    // 1) destinos sincronizados neste repo (funciona mesmo com bloqueio)
+    fetch(base + 'links.json', { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { if (d && d[alias] && !destino) { destino = d[alias]; liberarSePronto(); } })
+      .catch(() => {});
+
+    // 2) servidor: conta a visita e manda o destino atual (link novo
+    //    criado no painel funciona aqui sem atualizar este repo)
+    const ctrl = new AbortController();
+    setTimeout(() => ctrl.abort(), 4000);
+    fetch(SERVIDOR + '/links/visita', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ alias }),
+      signal: ctrl.signal
+    })
+      .then(r => r.json())
+      .then(d => {
+        if (d && d.destino) { destino = d.destino; liberarSePronto(); }
+        else if (d && d.erro && !EMBUTIDOS[alias]) {
+          sub.textContent = d.erro;
+          conta.textContent = '✕';
+          btn.textContent = 'Ver links';
+          destino = base;
+          segundos = 0;
+          liberarSePronto();
+        }
+      })
+      .catch(() => {
+        if (!destino && EMBUTIDOS[alias]) { destino = EMBUTIDOS[alias]; liberarSePronto(); }
+      });
+
+    // fallback embutido imediato pros links iniciais
+    if (EMBUTIDOS[alias]) destino = EMBUTIDOS[alias];
+  }
+</script>
+</body>
+</html>
